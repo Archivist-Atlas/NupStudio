@@ -248,8 +248,7 @@
   {
     "id": "yoshi-and-the-mysterious-book",
     "name": "Yoshi and the Mysterious Book",
-    "recompiler_name": "pcdinobuds / yoshi4pc (nawnie)",
-    "status": "wait_and_see",
+    "recompiler_name": "SteelTemple YATMB 0.3.8 (STS78721)",
     "title_ids": [
       "0400245021D2C000",
       "0400245021D2C800"
@@ -287,7 +286,7 @@
     "icon": "game_icon.ico",
     "repo_url": "https://github.com/Archivist-Atlas/recompiler-yoshi-and-the-mysterious-book.git",
     "branch": "main",
-    "description": "Recompile Yoshi and the Mysterious Book (Nintendo Switch 2, Ver. 1.0.2 / v131072 depuis votre .nup ou dossier exefs/romfs) en exécutable Windows PC natif (Vulkan, mode fenêtré 720p par défaut, plein écran via F11, Échap pour quitter)."
+    "description": "Recompile Yoshi and the Mysterious Book (Nintendo Switch 2, Ver. 1.0.2 / v131072 depuis votre .nup ou dossier exefs/romfs) en exécutable Windows PC natif (Win32 / SDL3 / Vulkan, mode fenêtré 720p par défaut, plein écran via F11, Échap pour quitter)."
   },
   {
     "id": "fire-emblem-fortune-s-weave",

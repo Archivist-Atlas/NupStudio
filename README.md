@@ -69,6 +69,11 @@ Interface graphique Windows permettant d'explorer, extraire, packager des ROMs S
   <img src="assets/screen_11.jpg" alt="Fire Emblem: Fortune's Weave recompilé sur PC Windows" width="900">
 </p>
 
+## Yoshi and the Mysterious Book
+<p align="center">
+  <img src="assets/screen_12.jpg" alt="Yoshi and the Mysterious Book recompilé sur PC Windows" width="900">
+</p>
+
 
 ## Jeux supportés
 
@@ -85,12 +90,11 @@ Interface graphique Windows permettant d'explorer, extraire, packager des ROMs S
 | **Splatoon Raiders** | SPR Recomp (Elie-0066) | `0400380020056000`, `0400380020056800` | Win32 / Vulkan |
 | **Star Fox** | SpaceAnimalsRecomp (SerenityG4K) | `0400E88025B1A000`, `0400E88025B1A800` | Win32 / SDL3 / Vulkan |
 | **Fire Emblem: Fortune's Weave** | EmblemWeave / fefw-recomp (XiØN / Goldoire) | `04007EF01F8AE000`, `04007EF01F8AE800` | SDL3 / Vulkan |
+| **Yoshi and the Mysterious Book** | SteelTemple YATMB (STS78721) | `0400245021D2C000`, `0400245021D2C800` | Win32 / SDL3 / Vulkan |
 
 ## Jeux à venir
 
-| Jeu | Recompileur | Title ID(s) | Statut |
-| :--- | :--- | :--- | :--- |
-| **Yoshi and the Mysterious Book** | pcdinobuds / yoshi4pc (nawnie) | `0400245021D2C000`, `0400245021D2C800` | Wait & See (WIP pré-gameplay) |
+_Aucun jeu en attente actuellement._
 
 
 ## Fonctionnalités
@@ -152,7 +156,7 @@ Les personnes listées ci-dessous sont les **contributeurs des recompileurs init
 - **Hyrule Warriors: Age of Imprisonment** (`HWAoI Recomp`) : Alano6678, LibertyPrime27, fgabe (basé sur DKB Recomp / Lucas-blip-png)
 - **Splatoon Raiders** (`SPR Recomp / SPR-Recomp-Project`) : Elie-0066 (Lyriiie), Ruben Ripalda (basé sur DKB Recomp / Lucas-blip-png et TotK Recomp / Valiantsin Dzerakh)
 - **Star Fox** (`SpaceAnimalsRecomp — StarFox Remake [recompiled]`) : SerenityG4K, Elenedeath (Elenedeath Olawir), sKuhLight, razzamatazm
-- **Yoshi and the Mysterious Book** (`pcdinobuds / yoshi4pc`) : Shawn (`nawnie`), yoshi4pc (basé sur DKB Recomp / Lucas-blip-png et TotK Recomp / Valiantsin Dzerakh)
+- **Yoshi and the Mysterious Book** (`SteelTemple YATMB`) : STS78721 (basé sur TotK Recomp / Valiantsin Dzerakh, DKB Recomp / Lucas-blip-png, LASRecomp / Peiikai et Eden / Franseven)
 - **Fire Emblem: Fortune's Weave** (`EmblemWeave / fefw-recomp`) : XiØN (`XiONDiGiTaL`), Goldoire (`fefw-recomp`), Obersteinn, moistman7, ranbinrang-rgb, Mi-Kel, metrist38, xinthefreefallxai
 
 ### Contributeurs des outils NUP (Packager & Extractor)

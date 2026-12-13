@@ -1849,8 +1849,8 @@ class MainWindow(QMainWindow):
             <h3>Star Fox (SpaceAnimalsRecomp — StarFox Remake [recompiled])</h3>
             <p>SerenityG4K, Elenedeath (Elenedeath Olawir), sKuhLight, razzamatazm</p>
 
-            <h3>Yoshi and the Mysterious Book (pcdinobuds / yoshi4pc)</h3>
-            <p>Shawn (nawnie), yoshi4pc (basé sur DKB Recomp / Lucas-blip-png et TotK Recomp / Valiantsin Dzerakh)</p>
+            <h3>Yoshi and the Mysterious Book (SteelTemple YATMB)</h3>
+            <p>STS78721 (basé sur TotK Recomp / Valiantsin Dzerakh, DKB Recomp / Lucas-blip-png, LASRecomp / Peiikai et Eden / Franseven)</p>
 
             <h3>Fire Emblem: Fortune's Weave (EmblemWeave / fefw-recomp)</h3>
             <p>XiØN (XiONDiGiTaL), Goldoire (fefw-recomp), Obersteinn, moistman7, ranbinrang-rgb, Mi-Kel, metrist38, xinthefreefallxai</p>
