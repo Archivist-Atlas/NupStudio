@@ -53,6 +53,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             $releaseExists = $true
           }
+          $global:LASTEXITCODE = 0
 
           $shouldBuild = $true
           if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF_TYPE -ne "tag" -and $releaseExists) {
@@ -66,6 +67,7 @@ jobs:
           "should_build=$($shouldBuild.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
           Write-Host "Resolved version=$version, tag=$tag, release_exists=$releaseExists, should_build=$shouldBuild"
+          exit 0
 
       - name: Set up Python 3.12
         if: steps.meta.outputs.should_build == 'true'
