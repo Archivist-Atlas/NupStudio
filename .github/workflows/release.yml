@@ -1,0 +1,203 @@
+name: Build & Release NUP Studio (Windows)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "version.json"
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: "Marquer cette release comme pre-release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build Windows EXE & Create Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version and check if release already exists
+        id: meta
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $versionData = Get-Content -LiteralPath "version.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+          $jsonVersion = [string]$versionData.version
+
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $tag = $env:GITHUB_REF_NAME
+            $version = $tag -replace "^v", ""
+          } else {
+            $version = $jsonVersion.Trim()
+            $tag = "v$version"
+          }
+
+          $releaseExists = $false
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            $releaseExists = $true
+          }
+
+          $shouldBuild = $true
+          if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF_TYPE -ne "tag" -and $releaseExists) {
+            Write-Host "Release $tag already exists on GitHub. Skipping automatic release build."
+            $shouldBuild = $false
+          }
+
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "release_exists=$($releaseExists.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "should_build=$($shouldBuild.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+          Write-Host "Resolved version=$version, tag=$tag, release_exists=$releaseExists, should_build=$shouldBuild"
+
+      - name: Set up Python 3.12
+        if: steps.meta.outputs.should_build == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Install build dependencies
+        if: steps.meta.outputs.should_build == 'true'
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build NUP Studio.exe and tools/game_launcher.exe
+        if: steps.meta.outputs.should_build == 'true'
+        shell: pwsh
+        run: |
+          .\build_dist.ps1
+          if (-not (Test-Path -LiteralPath "NUP Studio.exe")) {
+            throw "NUP Studio.exe was not generated."
+          }
+          if (-not (Test-Path -LiteralPath "tools\game_launcher.exe")) {
+            throw "tools\game_launcher.exe was not generated."
+          }
+          if (-not (Test-Path -LiteralPath "dist")) {
+            throw "dist directory was not generated."
+          }
+
+      - name: Package portable Windows release archive
+        if: steps.meta.outputs.should_build == 'true'
+        id: pkg
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $bundleName = "NUP-Studio-$tag-Windows-x64"
+          $stageRoot = Join-Path $PWD "_release_stage"
+          $bundleDir = Join-Path $stageRoot $bundleName
+          $outDir = Join-Path $PWD "_release_artifacts"
+
+          if (Test-Path -LiteralPath $stageRoot) { Remove-Item -Recurse -Force $stageRoot }
+          if (Test-Path -LiteralPath $outDir) { Remove-Item -Recurse -Force $outDir }
+          New-Item -ItemType Directory -Force -Path $bundleDir, $outDir | Out-Null
+
+          # Root runtime files
+          Copy-Item -LiteralPath "NUP Studio.exe" -Destination $bundleDir
+          Copy-Item -LiteralPath "version.json" -Destination $bundleDir
+          Copy-Item -LiteralPath "README.md" -Destination $bundleDir
+          Copy-Item -LiteralPath "dist" -Destination (Join-Path $bundleDir "dist") -Recurse
+          Copy-Item -LiteralPath "i18n" -Destination (Join-Path $bundleDir "i18n") -Recurse
+
+          # App icons only (exclude README screenshots from portable zip)
+          $assetsDst = Join-Path $bundleDir "assets"
+          New-Item -ItemType Directory -Force -Path $assetsDst | Out-Null
+          foreach ($iconFile in @("app_icon.ico", "app_icon.png")) {
+            $srcIcon = Join-Path "assets" $iconFile
+            if (Test-Path -LiteralPath $srcIcon) {
+              Copy-Item -LiteralPath $srcIcon -Destination $assetsDst
+            }
+          }
+
+          # Tools (launcher, catalogs, MSYS2 helper, extractors, packagers)
+          $toolsDst = Join-Path $bundleDir "tools"
+          New-Item -ItemType Directory -Force -Path $toolsDst | Out-Null
+          foreach ($toolFile in @("game_launcher.exe", "games_db.json", "recompilers_catalog.json", "install_msys2.ps1")) {
+            $srcTool = Join-Path "tools" $toolFile
+            if (Test-Path -LiteralPath $srcTool) {
+              Copy-Item -LiteralPath $srcTool -Destination $toolsDst
+            }
+          }
+          foreach ($toolDir in @("extractors", "packagers")) {
+            $srcDir = Join-Path "tools" $toolDir
+            if (Test-Path -LiteralPath $srcDir) {
+              Copy-Item -LiteralPath $srcDir -Destination (Join-Path $toolsDst $toolDir) -Recurse
+            }
+          }
+
+          # Strip any __pycache__ / *.pyc from staged bundle
+          Get-ChildItem -LiteralPath $bundleDir -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+          Get-ChildItem -LiteralPath $bundleDir -Recurse -File -Include "*.pyc","*.pyo" | Remove-Item -Force
+
+          # Create ZIP archive
+          $zipName = "$bundleName.zip"
+          $zipPath = Join-Path $outDir $zipName
+          $sevenZip = Get-Command 7z -ErrorAction SilentlyContinue
+          if ($sevenZip) {
+            Push-Location $stageRoot
+            & 7z a -tzip -mx=9 $zipPath $bundleName | Out-Host
+            Pop-Location
+            if ($LASTEXITCODE -ne 0) { throw "7z compression failed." }
+          } else {
+            Compress-Archive -Path $bundleDir -DestinationPath $zipPath -CompressionLevel Optimal
+          }
+
+          # Generate SHA256SUMS.txt
+          $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zipName" | Out-File -FilePath (Join-Path $outDir "SHA256SUMS.txt") -Encoding ascii
+
+          "zip_path=$zipPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "checksum_path=$(Join-Path $outDir 'SHA256SUMS.txt')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Packaged $zipPath ($((Get-Item $zipPath).Length / 1MB) MiB)"
+
+      - name: Create or update GitHub Release
+        if: steps.meta.outputs.should_build == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $zipPath = "${{ steps.pkg.outputs.zip_path }}"
+          $checksumPath = "${{ steps.pkg.outputs.checksum_path }}"
+          $releaseExists = "${{ steps.meta.outputs.release_exists }}" -eq "true"
+          $isPrerelease = "${{ inputs.prerelease }}" -eq "true"
+
+          if ($releaseExists) {
+            Write-Host "Updating existing release $tag..."
+            gh release upload $tag $zipPath $checksumPath --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Host "Creating new release $tag..."
+            $argsList = @(
+              "release", "create", $tag,
+              $zipPath, $checksumPath,
+              "--title", "NUP Studio $tag",
+              "--target", $env:GITHUB_SHA,
+              "--generate-notes"
+            )
+            if ($isPrerelease) {
+              $argsList += "--prerelease"
+            }
+            & gh @argsList
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
